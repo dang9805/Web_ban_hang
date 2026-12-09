@@ -131,6 +131,42 @@ function adjustProductStock(productId, quantityDelta) {
   db.prepare("UPDATE products SET stock = ?, payload = ? WHERE id = ?").run(stock, JSON.stringify(next), productId);
 }
 
+const PICKUP_POINTS = { SanhThuVien: "Sảnh thư viện", CongKTX: "Cổng ký túc xá" };
+const PICKUP_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:(00|30):00\+07:00$/;
+
+/**
+ * Kiểm tra đơn mới theo hợp đồng "Nhận tại trường" (Người 4).
+ * Trả về null nếu hợp lệ, hoặc { error, code } để trả 400.
+ * Đơn không có hinhThucNhan được coi là GiaoHang và giữ nguyên kiểm tra cũ.
+ */
+function validatePickupOrder(order) {
+  const invalid = error => ({ error, code: "DU_LIEU_KHONG_HOP_LE" });
+  const method = order.hinhThucNhan === undefined ? "GiaoHang" : order.hinhThucNhan;
+  if (method !== "GiaoHang" && method !== "NhanTaiTruong") return invalid("Hình thức nhận hàng không hợp lệ.");
+  if (method === "GiaoHang") return null;
+
+  const shopIds = new Set(order.items.map(item => item.shopId));
+  if (shopIds.size !== 1) {
+    return { error: "Đơn nhận tại trường chỉ được có hàng của một người bán. Vui lòng đặt riêng từng người bán.", code: "NHIEU_NGUOI_BAN" };
+  }
+  if (!Object.hasOwn(PICKUP_POINTS, order.diemHen)) return invalid("Điểm hẹn không hợp lệ.");
+  const gioHen = typeof order.gioHen === "string" ? order.gioHen : "";
+  const [datePart, timePart] = gioHen.split("T");
+  const [year, month, day] = (datePart || "").split("-").map(Number);
+  const hour = Number((timePart || "").slice(0, 2));
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  const isRealDate = calendarDate.getUTCFullYear() === year && calendarDate.getUTCMonth() === month - 1 && calendarDate.getUTCDate() === day;
+  if (!PICKUP_TIME_PATTERN.test(gioHen) || !isRealDate || hour > 23) {
+    return invalid("Giờ hẹn phải theo giờ Việt Nam (+07:00), phút là 00 hoặc 30.");
+  }
+  if (!(Date.parse(gioHen) > Date.now())) return invalid("Giờ hẹn phải ở tương lai.");
+  if (order.phuongThucThanhToan !== "COD") return invalid("Đơn nhận tại trường chỉ hỗ trợ thanh toán khi gặp (COD).");
+  if (order.lichHen !== "ChoXacNhan") return invalid("Lịch hẹn mới phải ở trạng thái chờ xác nhận.");
+  if (order.xacNhanLichLuc !== null) return invalid("Lịch hẹn mới chưa được xác nhận.");
+  if (order.diaChi !== `Nhận tại trường: ${PICKUP_POINTS[order.diemHen]}`) return invalid("Địa chỉ đơn nhận tại trường không khớp điểm hẹn.");
+  return null;
+}
+
 function readStoredUsers() {
   return db.prepare("SELECT password_salt, password_hash, payload FROM users ORDER BY rowid").all()
     .map(row => ({ ...JSON.parse(row.payload), passwordSalt: row.password_salt, passwordHash: row.password_hash }));
@@ -339,6 +375,8 @@ async function handleApi(req, res, url) {
         if (order.buyerId !== principal.id || order.trangThai !== "ChoXacNhan" || !Array.isArray(order.items) || order.items.length === 0) {
           return jsonResponse(res, 400, { error: "Đơn hàng mới không hợp lệ." });
         }
+        const pickupError = validatePickupOrder(order);
+        if (pickupError) return jsonResponse(res, 400, pickupError);
         if (!["COD", "QR", "SPayLater"].includes(order.phuongThucThanhToan)
           || !order.tenNguoiNhan?.trim() || !/^0[35789][0-9]{8}$/.test(order.sdt || "") || !order.diaChi?.trim()) {
           return jsonResponse(res, 400, { error: "Thiếu hoặc sai thông tin giao hàng/thanh toán." });
