@@ -15,12 +15,119 @@ const CartController = {
   discountAmount: 0,
   appliedCoupon: null,
   selectedPaymentMethod: "COD", // "COD" | "QR" | "SPayLater"
+  deliveryMethod: "GiaoHang", // "GiaoHang" | "NhanTaiTruong"
+
+  PICKUP_POINTS: {
+    SanhThuVien: "Sảnh thư viện",
+    CongKTX: "Cổng ký túc xá"
+  },
 
   init() {
     this.renderCartTable();
     this.initUserInfo();
+    this.initPickupForm();
     this.bindEvents();
     this.updateCalculation();
+  },
+
+  /**
+   * Ngày hiện tại theo giờ Việt Nam (UTC+7), dạng YYYY-MM-DD, cộng thêm offsetDays ngày
+   */
+  vnDateString(offsetDays = 0) {
+    const vn = new Date(Date.now() + 7 * 60 * 60 * 1000 + offsetDays * 24 * 60 * 60 * 1000);
+    return vn.toISOString().slice(0, 10);
+  },
+
+  /**
+   * Sinh các mốc giờ 30 phút và đặt ngày mặc định (ngày mai) cho form nhận tại trường
+   */
+  initPickupForm() {
+    const timeSelect = document.getElementById("pickup-time");
+    const dateInput = document.getElementById("pickup-date");
+    if (timeSelect && timeSelect.options.length === 0) {
+      const slots = [];
+      for (let hour = 7; hour <= 21; hour++) {
+        for (const minute of ["00", "30"]) {
+          if (hour === 21 && minute === "30") continue;
+          slots.push(`${String(hour).padStart(2, "0")}:${minute}`);
+        }
+      }
+      timeSelect.innerHTML = slots.map(slot => `<option value="${slot}">${slot}</option>`).join("");
+      timeSelect.value = "14:00";
+    }
+    if (dateInput) {
+      dateInput.min = this.vnDateString(0);
+      if (!dateInput.value) dateInput.value = this.vnDateString(1);
+    }
+  },
+
+  /**
+   * Đánh dấu thẻ phương thức thanh toán đang chọn
+   */
+  selectPaymentCard(method) {
+    document.querySelectorAll(".payment-method-card[data-method]").forEach(card => {
+      const isActive = card.dataset.method === method;
+      card.classList.toggle("active", isActive);
+      const radio = card.querySelector(".payment-radio");
+      if (radio) radio.checked = isActive;
+    });
+    this.selectedPaymentMethod = method;
+  },
+
+  /**
+   * Chuyển giữa "Giao hàng" và "Nhận tại trường"
+   */
+  setDeliveryMethod(method) {
+    if (method !== "GiaoHang" && method !== "NhanTaiTruong") return;
+    this.deliveryMethod = method;
+    const isPickup = method === "NhanTaiTruong";
+
+    document.querySelectorAll(".delivery-method-card").forEach(card => {
+      const isActive = card.dataset.delivery === method;
+      card.classList.toggle("active", isActive);
+      const radio = card.querySelector(".payment-radio");
+      if (radio) radio.checked = isActive;
+    });
+
+    document.getElementById("checkout-address-group")?.classList.toggle("d-none", isPickup);
+    document.getElementById("pickup-panel")?.classList.toggle("d-none", !isPickup);
+    document.getElementById("pickup-payment-note")?.classList.toggle("d-none", !isPickup);
+
+    // Khóa phương thức thanh toán ở COD khi nhận tại trường
+    document.querySelectorAll(".payment-method-card[data-method]").forEach(card => {
+      if (card.dataset.method !== "COD") card.classList.toggle("d-none", isPickup);
+    });
+    const codName = document.getElementById("payment-cod-name");
+    const codSub = document.getElementById("payment-cod-sub");
+    if (codName) codName.textContent = isPickup ? "Thanh toán khi gặp" : "Thanh toán khi nhận hàng (COD)";
+    if (codSub) codSub.textContent = isPickup ? "Trả tiền mặt trực tiếp cho người bán tại điểm hẹn" : "Trả tiền mặt trực tiếp khi nhận được đồ";
+    if (isPickup) this.selectPaymentCard("COD");
+
+    this.updateCalculation();
+  },
+
+  /**
+   * Danh sách shopId (người bán) của các món đang được tick chọn
+   */
+  getSelectedShopIds() {
+    const ids = CartService.getDetailedCart()
+      .filter(item => this.selectedItems.includes(item.productId))
+      .map(item => item.product.nguoiBanId);
+    return [...new Set(ids)];
+  },
+
+  /**
+   * Hiện hướng dẫn đặt riêng & khóa nút đặt hàng khi nhận tại trường mà giỏ có nhiều người bán
+   */
+  updatePickupWarning() {
+    const blocked = this.deliveryMethod === "NhanTaiTruong" && this.getSelectedShopIds().length > 1;
+    document.getElementById("pickup-multi-seller-warning")?.classList.toggle("d-none", !blocked);
+    const btnSubmit = document.getElementById("btn-submit-order");
+    if (btnSubmit) {
+      btnSubmit.disabled = blocked;
+      btnSubmit.title = blocked ? "Nhận tại trường: hãy đặt riêng từng người bán" : "";
+    }
+    return blocked;
   },
 
   /**
@@ -62,7 +169,9 @@ const CartController = {
    * Tính toán và hiển thị tổng tiền, giảm giá
    */
   updateCalculation() {
-    return CartView.updateCalculation(this);
+    const result = CartView.updateCalculation(this);
+    this.updatePickupWarning();
+    return result;
   },
 
   /**
@@ -195,9 +304,15 @@ const CartController = {
     }
 
     // 5. Chọn Phương thức thanh toán (COD, QR, SPayLater)
-    document.querySelectorAll(".payment-method-card").forEach(card => {
+    document.querySelectorAll(".payment-method-card[data-method]").forEach(card => {
       card.addEventListener("click", (e) => {
-        document.querySelectorAll(".payment-method-card").forEach(c => c.classList.remove("active"));
+        // Đơn nhận tại trường luôn khóa ở COD ("Thanh toán khi gặp")
+        if (this.deliveryMethod === "NhanTaiTruong") {
+          e.preventDefault();
+          this.selectPaymentCard("COD");
+          return;
+        }
+        document.querySelectorAll(".payment-method-card[data-method]").forEach(c => c.classList.remove("active"));
         card.classList.add("active");
         const radio = card.querySelector(".payment-radio");
         if (radio) radio.checked = true;
@@ -228,6 +343,11 @@ const CartController = {
         Toast.success("Đã xác nhận", "Hệ thống đã ghi nhận thanh toán chuyển khoản của bạn!");
       });
     }
+
+    // 6b. Chọn hình thức nhận hàng (Giao hàng / Nhận tại trường)
+    document.querySelectorAll(".delivery-method-card").forEach(card => {
+      card.addEventListener("click", () => this.setDeliveryMethod(card.dataset.delivery));
+    });
 
     // 7. Bấm nút "ĐẶT HÀNG"
     const btnSubmitOrder = document.getElementById("btn-submit-order");
@@ -281,7 +401,42 @@ const CartController = {
       return;
     }
 
-    if (!address) {
+    const isPickup = this.deliveryMethod === "NhanTaiTruong";
+    let pickupFields = null;
+
+    if (isPickup) {
+      // Nhận tại trường: chỉ một người bán, có điểm hẹn và giờ hẹn hợp lệ ở tương lai
+      if (this.getSelectedShopIds().length > 1) {
+        this.updatePickupWarning();
+        Toast.warning("Nhiều người bán", "Nhận tại trường chỉ áp dụng cho một người bán. Hãy đặt riêng từng người bán!");
+        return;
+      }
+      const diemHen = document.getElementById("pickup-point")?.value || "";
+      const date = document.getElementById("pickup-date")?.value || "";
+      const time = document.getElementById("pickup-time")?.value || "";
+      if (!this.PICKUP_POINTS[diemHen]) {
+        Toast.warning("Thiếu điểm hẹn", "Vui lòng chọn điểm hẹn nhận hàng!");
+        return;
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:(00|30)$/.test(time)) {
+        Toast.warning("Thiếu giờ hẹn", "Vui lòng chọn ngày và giờ hẹn (bước 30 phút)!");
+        return;
+      }
+      const gioHen = `${date}T${time}:00+07:00`;
+      if (!(Date.parse(gioHen) > Date.now())) {
+        Toast.error("Giờ hẹn không hợp lệ", "Giờ hẹn phải ở tương lai. Vui lòng chọn lại!");
+        return;
+      }
+      pickupFields = {
+        hinhThucNhan: "NhanTaiTruong",
+        diemHen,
+        gioHen,
+        lichHen: "ChoXacNhan",
+        xacNhanLichLuc: null,
+        diaChi: `Nhận tại trường: ${this.PICKUP_POINTS[diemHen]}`
+      };
+      this.selectPaymentCard("COD");
+    } else if (!address) {
       Toast.warning("Thiếu địa chỉ", "Vui lòng nhập địa chỉ nhận hàng (Ký túc xá / phòng trọ)!");
       if (addressInput) addressInput.focus();
       return;
@@ -325,7 +480,9 @@ const CartController = {
       giamGia: discount,
       maGiamGia: this.appliedCoupon,
       phuongThucThanhToan: this.selectedPaymentMethod,
-      trangThai: "ChoXacNhan"
+      trangThai: "ChoXacNhan",
+      hinhThucNhan: "GiaoHang",
+      ...(pickupFields || {})
       });
     } catch (error) {
       Toast.error("Không thể đặt hàng", error.message || "Vui lòng kiểm tra tồn kho và thử lại.");
