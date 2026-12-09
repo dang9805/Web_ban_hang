@@ -37,6 +37,10 @@ const OrdersView = {
     };
 
     const isCancelled = order.trangThai === "DaHuy";
+    const isPickup = order.hinhThucNhan === "NhanTaiTruong"; // Đơn cũ không có trường này => GiaoHang
+    const paymentText = isPickup && order.phuongThucThanhToan === "COD"
+      ? '<i class="fa-solid fa-hand-holding-dollar text-success"></i> Thanh toán khi gặp'
+      : (paymentLabels[order.phuongThucThanhToan] || order.phuongThucThanhToan);
 
     return `
       <div class="order-card" data-id="${order.orderId}">
@@ -62,6 +66,8 @@ const OrdersView = {
           </div>
         `}
 
+        ${isPickup ? this.renderPickupInfo(order) : ""}
+
         <!-- DANH SÁCH SẢN PHẨM TRONG ĐƠN -->
         <div class="order-items-list">
           ${order.items.map(item => `
@@ -82,10 +88,10 @@ const OrdersView = {
         <div class="order-card-footer">
           <div>
             <div class="text-muted" style="font-size: 0.85rem; margin-bottom: 4px;">
-              Hình thức thanh toán: ${paymentLabels[order.phuongThucThanhToan] || order.phuongThucThanhToan}
+              Hình thức thanh toán: ${paymentText}
             </div>
             <div class="text-muted" style="font-size: 0.85rem;">
-              Địa chỉ nhận: <span class="text-main">${order.tenNguoiNhan} (${order.sdt}) - ${order.diaChi}</span>
+              ${isPickup ? "Người nhận" : "Địa chỉ nhận"}: <span class="text-main">${order.tenNguoiNhan} (${order.sdt}) - ${order.diaChi}</span>
             </div>
           </div>
 
@@ -106,6 +112,50 @@ const OrdersView = {
     `;
   
   },
+  PICKUP_POINT_LABELS: {
+    SanhThuVien: "Sảnh thư viện",
+    CongKTX: "Cổng ký túc xá"
+  },
+
+  SCHEDULE_BADGES: {
+    ChoXacNhan: '<span class="badge" style="background: #fff4e5; color: #b26a00; border: 1px solid #ffb74d;"><i class="fa-regular fa-clock"></i> Chờ xác nhận lịch</span>',
+    DaXacNhan: '<span class="badge" style="background: #e8f5e9; color: #1b7f3b; border: 1px solid #81c784;"><i class="fa-solid fa-calendar-check"></i> Đã xác nhận lịch</span>'
+  },
+
+  /**
+   * "2026-12-10T14:00:00+07:00" -> "14:00 thứ Năm, 10/12/2026" (luôn theo giờ Việt Nam)
+   */
+  formatGioHen(iso) {
+    const time = Date.parse(iso);
+    if (!iso || Number.isNaN(time)) return iso || "";
+    const vn = new Date(time + 7 * 60 * 60 * 1000);
+    const pad = n => String(n).padStart(2, "0");
+    const weekdays = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
+    return `${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())} ${weekdays[vn.getUTCDay()]}, ${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()}`;
+  },
+
+  /**
+   * Khối thông tin đơn nhận tại trường: điểm hẹn, giờ hẹn, nhãn lịch
+   */
+  renderPickupInfo(order) {
+    const pointLabel = this.PICKUP_POINT_LABELS[order.diemHen] || order.diemHen || "";
+    const scheduleBadge = this.SCHEDULE_BADGES[order.lichHen] || this.SCHEDULE_BADGES.ChoXacNhan;
+    const confirmedAt = order.lichHen === "DaXacNhan" && order.xacNhanLichLuc
+      ? `<div class="text-muted" style="font-size: 0.8rem; margin-top: 4px;">Người bán xác nhận lúc ${this.formatGioHen(order.xacNhanLichLuc)}</div>`
+      : "";
+    return `
+      <div class="order-pickup-info" style="margin: 12px 0; padding: 12px 14px; border: 1px dashed #26aa99; border-radius: 8px; background: #f3fbfa; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div style="font-size: 0.9rem;">
+          <div class="fw-semibold" style="margin-bottom: 4px;"><i class="fa-solid fa-school text-success"></i> Nhận tại trường</div>
+          <div><i class="fa-solid fa-location-dot text-primary"></i> Điểm hẹn: <b>${pointLabel}</b></div>
+          <div><i class="fa-regular fa-calendar"></i> Giờ hẹn: <b>${this.formatGioHen(order.gioHen)}</b></div>
+          ${confirmedAt}
+        </div>
+        <div>${scheduleBadge}</div>
+      </div>
+    `;
+  },
+
   renderTimelineSteps(controller, currentStatus) {
     const steps = [
       { id: "ChoXacNhan", label: "Đã Đặt Hàng", icon: "fa-solid fa-receipt" },
