@@ -114,6 +114,30 @@
             </div>
           </div>
 
+          <!-- Người 1 — Chọn học phần / món / ấn bản cho tin đăng -->
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label class="form-label">Học phần (nếu có)</label>
+              <select id="new-prod-hocphan" class="form-input">
+                <!-- Render bởi JS từ DANH_MUC_HOC_PHAN -->
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Món thuộc học phần</label>
+              <select id="new-prod-mon" class="form-input" disabled>
+                <!-- Render bởi JS theo học phần đã chọn -->
+              </select>
+            </div>
+
+            <div class="form-group d-none" id="new-prod-anban-group">
+              <label class="form-label">Ấn bản</label>
+              <select id="new-prod-anban" class="form-input">
+                <!-- Render bởi JS theo món đã chọn -->
+              </select>
+            </div>
+          </div>
+
           <div class="form-grid-3">
             <div class="form-group">
               <label class="form-label">Giá bán sinh viên (VNĐ) *</label>
@@ -141,6 +165,17 @@
               <label class="form-label">Thương hiệu / Tình trạng</label>
               <input type="text" id="new-prod-brand" class="form-input" placeholder="Ví dụ: Mới 100%, Like New 95%, Deli...">
             </div>
+          </div>
+
+          <!-- Người 1 — Tình trạng món đồ (4 giá trị cố định) -->
+          <div class="form-group">
+            <label class="form-label">Tình trạng món đồ *</label>
+            <select id="new-prod-tinhtrang" class="form-input" required>
+              <option value="Mới 100%">Mới 100%</option>
+              <option value="Như mới">Như mới</option>
+              <option value="Tốt">Tốt</option>
+              <option value="Đã cũ">Đã cũ</option>
+            </select>
           </div>
 
           <div class="form-group">
@@ -222,6 +257,8 @@
   </footer>
 
   <script src="js/core/model/seed-data.js"></script>
+  <!-- Người 1 — nạp danh mục học phần -->
+  <script src="js/core/model/course-data.js"></script>
   <script src="js/core/model/api-config.js"></script>
   <script src="js/core/model/api-client.js"></script>
   <script src="js/core/model/storage.js"></script>

@@ -13,6 +13,36 @@ const CatalogView = {
     `).join("");
   
   },
+  // Người 1 — Bộ lọc học phần: đổ lựa chọn từ DANH_MUC_HOC_PHAN, không chép cứng danh sách
+  renderCourseFilter(controller) {
+    const container = document.getElementById("filter-hocphan");
+    if (!container || typeof DANH_MUC_HOC_PHAN === "undefined") return;
+
+    container.innerHTML = `
+      <option value="">Tất cả học phần</option>
+    ` + DANH_MUC_HOC_PHAN.map(hp => `
+      <option value="${hp.maHocPhan}">${hp.ten}</option>
+    `).join("");
+  },
+  // Người 1 — Bộ lọc món: chỉ hiện món thuộc học phần đang chọn
+  renderMonFilter(controller) {
+    const courseSelect = document.getElementById("filter-hocphan");
+    const container = document.getElementById("filter-mon");
+    if (!container) return;
+
+    const hocPhan = courseSelect ? courseSelect.value : "";
+    const course = (typeof DANH_MUC_HOC_PHAN !== "undefined")
+      ? DANH_MUC_HOC_PHAN.find(hp => hp.maHocPhan === hocPhan)
+      : null;
+    const cacMon = course ? course.cacMon : [];
+
+    container.innerHTML = `
+      <option value="">Tất cả món</option>
+    ` + cacMon.map(mon => `
+      <option value="${mon.maMon}">${mon.ten}</option>
+    `).join("");
+    container.disabled = !course;
+  },
   renderProducts(controller) {
     const gridContainer = document.getElementById("catalog-grid");
     const emptyContainer = document.getElementById("catalog-empty");
