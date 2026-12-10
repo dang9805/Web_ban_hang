@@ -26,6 +26,7 @@ const SellerController = {
 
     this.renderShopHeader();
     this.initCategorySelect();
+    this.initCourseSelects();
     this.refreshData();
     this.bindEvents();
   },
@@ -60,6 +61,82 @@ const SellerController = {
       <option value="">-- Chọn danh mục sản phẩm --</option>
       ${categories.map(c => `<option value="${c.id}">${c.ten}</option>`).join("")}
     `;
+  },
+
+  /**
+   * Nạp danh mục học phần và nối sự kiện chọn học phần / món / ấn bản
+   */
+  initCourseSelects() {
+    const hocPhanSelect = document.getElementById("new-prod-hocphan");
+    const monSelect = document.getElementById("new-prod-mon");
+    if (!hocPhanSelect || !monSelect) return;
+
+    const danhMuc = this.getDanhMucHocPhan();
+    hocPhanSelect.innerHTML = `
+      <option value="">-- Không thuộc học phần --</option>
+      ${danhMuc.map(hp => `<option value="${hp.maHocPhan}">${hp.ten}</option>`).join("")}
+    `;
+
+    hocPhanSelect.addEventListener("change", () => {
+      this.renderMonOptions(hocPhanSelect.value);
+    });
+    monSelect.addEventListener("change", () => {
+      this.renderAnBanOptions(monSelect.value);
+    });
+
+    this.renderMonOptions("");
+  },
+
+  /**
+   * Đọc danh mục học phần dùng chung (course-data.js), rỗng nếu chưa nạp
+   */
+  getDanhMucHocPhan() {
+    return typeof DANH_MUC_HOC_PHAN !== "undefined" ? DANH_MUC_HOC_PHAN : [];
+  },
+
+  /**
+   * Nạp danh sách món theo học phần đang chọn; món và ấn bản tắt khi chưa chọn học phần
+   */
+  renderMonOptions(maHocPhan) {
+    const monSelect = document.getElementById("new-prod-mon");
+    if (!monSelect) return;
+
+    const hocPhan = this.getDanhMucHocPhan().find(hp => hp.maHocPhan === maHocPhan);
+    const cacMon = hocPhan ? hocPhan.cacMon : [];
+
+    monSelect.innerHTML = `
+      <option value="">-- Chọn món --</option>
+      ${cacMon.map(m => `<option value="${m.maMon}">${m.ten}</option>`).join("")}
+    `;
+    monSelect.disabled = !hocPhan;
+
+    this.renderAnBanOptions("");
+  },
+
+  /**
+   * Nạp ấn bản của món đã chọn; ẩn ô ấn bản khi món không có danh sách ấn bản
+   */
+  renderAnBanOptions(maMon) {
+    const group = document.getElementById("new-prod-anban-group");
+    const anBanSelect = document.getElementById("new-prod-anban");
+    if (!group || !anBanSelect) return;
+
+    const mon = this.getDanhMucHocPhan()
+      .flatMap(hp => hp.cacMon)
+      .find(m => m.maMon === maMon);
+    const danhSachAnBan = mon ? mon.danhSachAnBan : [];
+
+    if (!danhSachAnBan.length) {
+      anBanSelect.innerHTML = `<option value="">Không rõ</option>`;
+      group.classList.add("d-none");
+      return;
+    }
+
+    anBanSelect.innerHTML = `
+      ${danhSachAnBan.map(ab => `<option value="${ab}">${ab}</option>`).join("")}
+      <option value="">Không rõ</option>
+    `;
+    group.classList.remove("d-none");
   },
 
   /**
@@ -110,9 +187,18 @@ const SellerController = {
         const image = document.getElementById("new-prod-image").value.trim();
         const brand = document.getElementById("new-prod-brand").value.trim() || "Chính hãng";
         const desc = document.getElementById("new-prod-desc").value.trim();
+        const tinhTrang = document.getElementById("new-prod-tinhtrang").value;
+        const maHocPhan = document.getElementById("new-prod-hocphan").value;
+        const maMon = document.getElementById("new-prod-mon").value;
+        const anBan = document.getElementById("new-prod-anban").value;
 
         if (!name || !category || !price || isNaN(stock) || !desc) {
           Toast.warning("Thiếu thông tin", "Vui lòng nhập đầy đủ các trường bắt buộc!");
+          return;
+        }
+
+        if (maHocPhan && !maMon) {
+          Toast.warning("Thiếu thông tin", "Vui lòng chọn món thuộc học phần!");
           return;
         }
 
@@ -123,7 +209,7 @@ const SellerController = {
 
         if (submitButton) submitButton.disabled = true;
         try {
-          ProductService.create({
+          const payload = {
             ten: name,
             danhMuc: category,
             gia: price,
@@ -135,10 +221,17 @@ const SellerController = {
             tenShop: this.currentUser.tenShop || "Gian hàng " + this.currentUser.hoTen,
             thuongHieu: brand,
             xuatXu: "Việt Nam",
-            tinhTrang: "Mới 100%",
+            tinhTrang: tinhTrang || "Mới 100%",
             moTa: desc,
             diaDiem: "Ký túc xá Đại học"
-          });
+          };
+          // Người 1 — tin đăng theo học phần mới có 3 trường này; tin thường không có
+          if (maHocPhan) {
+            payload.maHocPhan = maHocPhan;
+            payload.maMon = maMon;
+            payload.anBan = anBan || null;
+          }
+          ProductService.create(payload);
 
           if (Storage.remoteConnected && !(await Storage.flush())) {
             throw new Error(Storage.lastWriteError?.message || "Máy chủ chưa lưu được sản phẩm.");
@@ -150,6 +243,7 @@ const SellerController = {
             Toast.warning("Chưa đồng bộ lên sàn", "Sản phẩm chỉ được lưu trên thiết bị này vì chưa kết nối máy chủ.");
           }
           formNewProduct.reset();
+          this.renderMonOptions("");
           this.refreshData();
         } catch (error) {
           Toast.error("Không đăng được sản phẩm", error.message || "Vui lòng kiểm tra kết nối và thử lại.");
