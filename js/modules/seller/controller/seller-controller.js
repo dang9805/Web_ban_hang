@@ -133,8 +133,8 @@ const SellerController = {
     }
 
     anBanSelect.innerHTML = `
-      ${danhSachAnBan.map(ab => `<option value="${ab}">${ab}</option>`).join("")}
       <option value="">Không rõ</option>
+      ${danhSachAnBan.map(ab => `<option value="${ab}">${ab}</option>`).join("")}
     `;
     group.classList.remove("d-none");
   },

@@ -46,7 +46,7 @@ Ghi chú bảng:
       - Nếu để `-- Không thuộc học phần --` thì ô Món bị khóa và không có ô Ấn bản (đây là tin thường).
    2. **Món thuộc học phần** → chọn `Giáo trình Giải tích 1` (`GT1-GT`), `Máy tính cầm tay` (`GT1-MT`) hoặc `Giáo trình Hệ thống & Công nghệ Web` (`CNWEB-GT`).
    3. **Ấn bản** → ô này chỉ hiện khi món có danh sách ấn bản:
-      - `GT1-GT`: chọn `2021`, `2018`, và với tin "không rõ bản" thì chọn **Không rõ** (mục cuối danh sách).
+      - `GT1-GT`: chọn `2021`, `2018`, và với tin "không rõ bản" thì chọn **Không rõ** (mục đầu danh sách).
       - `CNWEB-GT`: chọn `2024`.
       - `GT1-MT` (máy tính cầm tay): **ô Ấn bản không xuất hiện** — môn này không có danh sách ấn bản, cứ để nguyên và đăng, payload sẽ có `anBan: null`.
    4. **Tình trạng món đồ** → chọn đúng giá trị trong bảng (`Tốt` / `Đã cũ` / `Như mới` / `Mới 100%`).
