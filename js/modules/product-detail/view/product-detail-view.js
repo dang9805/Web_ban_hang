@@ -153,6 +153,31 @@ const ProductDetailView = {
     const specsTable = document.getElementById("specs-table-body");
     if (!specsTable) return;
 
+    // Người 1 — dòng học phần/món/ấn bản, chỉ thêm khi sản phẩm có mã học phần.
+    let courseRows = "";
+    if (p.maHocPhan) {
+      const hocPhan = typeof DANH_MUC_HOC_PHAN !== "undefined"
+        ? DANH_MUC_HOC_PHAN.find((hp) => hp.maHocPhan === p.maHocPhan)
+        : null;
+      const mon = hocPhan && p.maMon ? (hocPhan.cacMon || []).find((m) => m.maMon === p.maMon) : null;
+      const tenHocPhan = hocPhan ? hocPhan.ten : p.maHocPhan;
+      const tenMon = mon ? mon.ten : (p.maMon || "Không rõ");
+      const anBan = typeof p.anBan === "string" && p.anBan.trim() !== "" ? p.anBan : "Không rõ";
+      courseRows = `
+      <tr>
+        <td class="specs-label">Học Phần</td>
+        <td class="specs-value">${tenHocPhan}</td>
+      </tr>
+      <tr>
+        <td class="specs-label">Món</td>
+        <td class="specs-value">${tenMon}</td>
+      </tr>
+      <tr>
+        <td class="specs-label">Ấn Bản</td>
+        <td class="specs-value">${anBan}</td>
+      </tr>`;
+    }
+
     specsTable.innerHTML = `
       <tr>
         <td class="specs-label">Danh Mục</td>
@@ -171,7 +196,7 @@ const ProductDetailView = {
       <tr>
         <td class="specs-label">Tình Trạng</td>
         <td class="specs-value">${p.tinhTrang || "Mới 100%"}</td>
-      </tr>
+      </tr>${courseRows}
       <tr>
         <td class="specs-label">Kho Hàng Còn</td>
         <td class="specs-value">${p.soLuongTon} món</td>
