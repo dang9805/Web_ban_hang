@@ -60,6 +60,18 @@ function getSeedData() {
   return JSON.parse(serialized);
 }
 
+// Người 1 — đọc danh mục học phần dùng chung (js/core/model/course-data.js), cache lại để không đọc file mỗi request
+let courseCatalogCache = null;
+function getCourseCatalog() {
+  if (!courseCatalogCache) {
+    const source = fs.readFileSync(path.join(ROOT, "js/core/model/course-data.js"), "utf8");
+    const context = vm.createContext({});
+    vm.runInContext(source, context, { filename: "course-data.js" });
+    courseCatalogCache = JSON.parse(vm.runInContext("JSON.stringify(DANH_MUC_HOC_PHAN)", context));
+  }
+  return courseCatalogCache;
+}
+
 function readState() {
   const readPayloads = table => db.prepare(`SELECT payload FROM ${table} ORDER BY rowid`).all()
     .map(row => JSON.parse(row.payload));
@@ -346,6 +358,19 @@ async function handleApi(req, res, url) {
       for (const item of body.value) {
         if (byId.has(item.id) && byId.get(item.id).nguoiBanId !== principal.id && JSON.stringify(byId.get(item.id)) !== JSON.stringify(item)) return jsonResponse(res, 403, { error: "Bạn không có quyền sửa sản phẩm này." });
         if (!byId.has(item.id) && item.nguoiBanId !== principal.id) return jsonResponse(res, 403, { error: "Sản phẩm mới phải thuộc tài khoản đang đăng nhập." });
+      }
+      // Người 1 — kiểm tra mã học phần / mã món / ấn bản theo danh mục dùng chung
+      const courseCatalog = getCourseCatalog();
+      for (const item of body.value) {
+        if (item.maHocPhan === undefined || item.maHocPhan === null) continue;
+        const hocPhan = courseCatalog.find(entry => entry.maHocPhan === item.maHocPhan);
+        if (!hocPhan) return jsonResponse(res, 400, { error: "Mã học phần không có trong danh mục.", code: "DU_LIEU_KHONG_HOP_LE" });
+        const mon = hocPhan.cacMon.find(entry => entry.maMon === item.maMon);
+        if (!mon) return jsonResponse(res, 400, { error: "Mã món không thuộc học phần đã chọn.", code: "DU_LIEU_KHONG_HOP_LE" });
+        if (item.anBan === undefined || item.anBan === null) continue;
+        if (typeof item.anBan !== "string" || !mon.danhSachAnBan.includes(item.anBan)) {
+          return jsonResponse(res, 400, { error: "Ấn bản không hợp lệ cho món đã chọn.", code: "DU_LIEU_KHONG_HOP_LE" });
+        }
       }
     }
     if (key === "orders") {
