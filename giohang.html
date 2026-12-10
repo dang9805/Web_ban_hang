@@ -105,6 +105,61 @@
       <div id="checkout-section" class="checkout-layout">
 
         <div>
+          <!-- HÌNH THỨC NHẬN HÀNG (Người 4) -->
+          <div class="checkout-box">
+            <h3 class="checkout-section-title">
+              <i class="fa-solid fa-people-arrows"></i> Hình Thức Nhận Hàng
+            </h3>
+            <div class="payment-methods-list">
+              <label class="payment-method-card delivery-method-card active" data-delivery="GiaoHang">
+                <input type="radio" name="deliveryMethod" value="GiaoHang" class="payment-radio" checked>
+                <div class="payment-icon text-primary"><i class="fa-solid fa-truck-fast"></i></div>
+                <div class="payment-details">
+                  <div class="payment-name">Giao hàng</div>
+                  <div class="payment-sub">Người bán giao đến phòng KTX / nhà trọ của bạn</div>
+                </div>
+              </label>
+              <label class="payment-method-card delivery-method-card" data-delivery="NhanTaiTruong">
+                <input type="radio" name="deliveryMethod" value="NhanTaiTruong" class="payment-radio">
+                <div class="payment-icon text-success"><i class="fa-solid fa-school"></i></div>
+                <div class="payment-details">
+                  <div class="payment-name">Nhận tại trường</div>
+                  <div class="payment-sub">Hẹn gặp người bán tại điểm hẹn trong trường, thanh toán khi gặp</div>
+                </div>
+              </label>
+            </div>
+
+            <div id="pickup-panel" class="d-none" style="margin-top: 16px;">
+              <div id="pickup-multi-seller-warning" class="d-none"
+                style="background: #fff4e5; border: 1px solid #ffb74d; color: #8a4b00; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.9rem;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <b>Các món đang chọn thuộc nhiều người bán.</b>
+                Nhận tại trường chỉ áp dụng cho từng người bán: hãy bỏ tick để chỉ giữ hàng của một người bán,
+                đặt đơn đó, rồi quay lại đặt riêng phần còn lại.
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pickup-point">Điểm hẹn *</label>
+                <select id="pickup-point" class="form-input">
+                  <option value="SanhThuVien">Sảnh thư viện</option>
+                  <option value="CongKTX">Cổng ký túc xá</option>
+                </select>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                  <label class="form-label" for="pickup-date">Ngày hẹn *</label>
+                  <input type="date" id="pickup-date" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="pickup-time">Giờ hẹn *</label>
+                  <select id="pickup-time" class="form-input"></select>
+                </div>
+              </div>
+              <div class="text-muted" style="font-size: 0.82rem;">
+                <i class="fa-solid fa-circle-info"></i> Giờ Việt Nam, mỗi mốc cách nhau 30 phút. Người bán sẽ xác nhận lịch hẹn sau khi bạn đặt.
+              </div>
+            </div>
+          </div>
+
           <!-- THÔNG TIN GIAO NHẬN -->
           <div class="checkout-box">
             <h3 class="checkout-section-title">
@@ -118,7 +173,7 @@
               <label class="form-label">Số điện thoại liên hệ *</label>
               <input type="text" id="checkout-phone" class="form-input" placeholder="Ví dụ: 0987654321">
             </div>
-            <div class="form-group">
+            <div class="form-group" id="checkout-address-group">
               <label class="form-label">Địa chỉ nhận đồ (Phòng KTX / Nhà trọ) *</label>
               <input type="text" id="checkout-address" class="form-input"
                 placeholder="Ví dụ: Phòng 402 KTX Khu B hoặc Số 15 ngõ 12...">
@@ -152,8 +207,8 @@
                 <input type="radio" name="paymentMethod" value="COD" class="payment-radio" checked>
                 <div class="payment-icon text-success"><i class="fa-solid fa-money-bill-wave"></i></div>
                 <div class="payment-details">
-                  <div class="payment-name">Thanh toán khi nhận hàng (COD)</div>
-                  <div class="payment-sub">Trả tiền mặt trực tiếp khi nhận được đồ</div>
+                  <div class="payment-name" id="payment-cod-name">Thanh toán khi nhận hàng (COD)</div>
+                  <div class="payment-sub" id="payment-cod-sub">Trả tiền mặt trực tiếp khi nhận được đồ</div>
                 </div>
               </label>
 
@@ -176,6 +231,9 @@
                   </div>
                 </div>
               </label>
+            </div>
+            <div id="pickup-payment-note" class="d-none text-muted" style="font-size: 0.85rem; margin-top: 10px;">
+              <i class="fa-solid fa-lock"></i> Đơn nhận tại trường chỉ hỗ trợ <b>Thanh toán khi gặp</b> (COD).
             </div>
           </div>
         </div>
