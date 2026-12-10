@@ -19,6 +19,7 @@ const CatalogController = {
   init() {
     this.products = ProductService.getAll();
     this.renderCategoryFilters();
+    this.renderCourseFilters(); // Người 1 — đổ lựa chọn học phần/món trước khi đọc URL
     this.bindEvents();
     this.parseUrlParams();
   },
@@ -41,6 +42,20 @@ const CatalogController = {
       if (checkbox) checkbox.checked = true;
     }
 
+    // Người 1 — đọc bộ lọc học phần/món từ URL và phản chiếu lên select
+    const hocPhanParam = params.get("hocPhan");
+    const monParam = params.get("mon");
+    const courseSelect = document.getElementById("filter-hocphan");
+    const hocPhanHopLe = hocPhanParam && typeof DANH_MUC_HOC_PHAN !== "undefined" &&
+      DANH_MUC_HOC_PHAN.some(hp => hp.maHocPhan === hocPhanParam);
+
+    if (courseSelect && hocPhanHopLe) {
+      courseSelect.value = hocPhanParam;
+      this.renderMonFilter();
+      const monSelect = document.getElementById("filter-mon");
+      if (monSelect && monParam) monSelect.value = monParam;
+    }
+
     this.applyFilters();
   },
 
@@ -49,6 +64,33 @@ const CatalogController = {
    */
   renderCategoryFilters() {
     return CatalogView.renderCategoryFilters(this);
+  },
+
+  // Người 1 — render select học phần + select món
+  renderCourseFilters() {
+    CatalogView.renderCourseFilter(this);
+    CatalogView.renderMonFilter(this);
+  },
+
+  renderMonFilter() {
+    return CatalogView.renderMonFilter(this);
+  },
+
+  // Người 1 — cập nhật query param trên URL không tải lại trang (giữ các param khác)
+  // Giá trị rỗng → xóa param khỏi URL
+  updateUrlParams(updates) {
+    const params = new URLSearchParams(window.location.search);
+    Object.keys(updates).forEach(key => {
+      const value = updates[key];
+      if (value) {
+        params.set(key, value);
+      } else {
+        params.delete(key);
+      }
+    });
+
+    const query = params.toString();
+    window.history.pushState({}, "", window.location.pathname + (query ? `?${query}` : ""));
   },
 
   /**
@@ -72,6 +114,26 @@ const CatalogController = {
       });
     }
 
+    // Người 1 — Sự kiện chọn học phần / món
+    const courseSelect = document.getElementById("filter-hocphan");
+    if (courseSelect) {
+      courseSelect.addEventListener("change", () => {
+        this.renderMonFilter();
+        this.updateUrlParams({ hocPhan: courseSelect.value, mon: null });
+        this.currentPage = 1;
+        this.applyFilters();
+      });
+    }
+
+    const monSelect = document.getElementById("filter-mon");
+    if (monSelect) {
+      monSelect.addEventListener("change", () => {
+        this.updateUrlParams({ mon: monSelect.value });
+        this.currentPage = 1;
+        this.applyFilters();
+      });
+    }
+
     // Sự kiện xóa tất cả bộ lọc
     const btnResetFilter = document.getElementById("btn-reset-filter");
     if (btnResetFilter) {
@@ -84,6 +146,11 @@ const CatalogController = {
         
         const searchInput = document.getElementById("header-search-input");
         if (searchInput) searchInput.value = "";
+
+        // Người 1 — xóa bộ lọc học phần/món (URL wipe bên dưới đã bỏ param hocPhan/mon)
+        const hocPhanSelect = document.getElementById("filter-hocphan");
+        if (hocPhanSelect) hocPhanSelect.value = "";
+        this.renderMonFilter();
 
         // Xóa query param trên url
         window.history.pushState({}, "", window.location.pathname);
@@ -146,7 +213,20 @@ const CatalogController = {
       result = result.filter(p => checkedCats.includes(p.danhMuc));
     }
 
-    // 3. Lọc theo khoảng giá
+    // 3. Lọc theo học phần / món (Người 1 — tin không có maHocPhan tự rơi ra khi đang lọc)
+    const hocPhanFilter = params.get("hocPhan");
+    const monFilter = params.get("mon");
+    const hocPhanHopLe = hocPhanFilter && typeof DANH_MUC_HOC_PHAN !== "undefined" &&
+      DANH_MUC_HOC_PHAN.some(hp => hp.maHocPhan === hocPhanFilter);
+
+    if (hocPhanHopLe) {
+      result = result.filter(p => p.maHocPhan === hocPhanFilter);
+      if (monFilter) {
+        result = result.filter(p => p.maMon === monFilter);
+      }
+    }
+
+    // 4. Lọc theo khoảng giá
     const minPriceInput = document.getElementById("filter-min-price");
     const maxPriceInput = document.getElementById("filter-max-price");
     const minVal = minPriceInput && minPriceInput.value ? Number(minPriceInput.value) : 0;
@@ -159,7 +239,7 @@ const CatalogController = {
       result = result.filter(p => p.gia <= maxVal);
     }
 
-    // 4. Sắp xếp kết quả
+    // 5. Sắp xếp kết quả
     if (this.currentSort === "popular") {
       result.sort((a, b) => (b.daBan || 0) - (a.daBan || 0));
     } else if (this.currentSort === "newest") {
