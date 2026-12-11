@@ -1,0 +1,77 @@
+{
+  "daChonHocPhan": ["CNWEB", "GT1"],
+  "hocPhan": [
+    {
+      "maHocPhan": "CNWEB",
+      "ten": "Hệ thống & Công nghệ Web",
+      "cacMon": [
+        {
+          "maMon": "CNWEB-GT",
+          "ten": "Giáo trình Hệ thống & Công nghệ Web",
+          "danhSachAnBan": ["2022", "2024"],
+          "trangThai": "ChuaCo",
+          "anBanCanTim": null,
+          "tinKhop": []
+        },
+        {
+          "maMon": "CNWEB-TK",
+          "ten": "Sách tham khảo HTML, CSS, JavaScript",
+          "danhSachAnBan": [],
+          "trangThai": "ChuaCo",
+          "anBanCanTim": null,
+          "tinKhop": []
+        }
+      ]
+    },
+    {
+      "maHocPhan": "GT1",
+      "ten": "Giải tích 1",
+      "cacMon": [
+        {
+          "maMon": "GT1-GT",
+          "ten": "Giáo trình Giải tích 1",
+          "danhSachAnBan": ["2018", "2021"],
+          "trangThai": "CoNguoiBan",
+          "anBanCanTim": "2021",
+          "tinKhop": [
+            {
+              "id": "SP10",
+              "ten": "Giáo trình Giải tích 1 bản 2021 (ghi chú sạch đẹp)",
+              "gia": 45000,
+              "tinhTrang": "Tốt",
+              "anBan": "2021",
+              "tenShop": "Nhà Sách Sinh Viên Bách Khoa",
+              "url": "chitietsanpham.html?id=SP10"
+            },
+            {
+              "id": "SP09",
+              "ten": "Giáo trình Giải tích 1 bản 2021 (như mới, bọc bìa)",
+              "gia": 58000,
+              "tinhTrang": "Như mới",
+              "anBan": "2021",
+              "tenShop": "Cửa Hàng Văn Phòng Phẩm Minh Trí",
+              "url": "chitietsanpham.html?id=SP09"
+            }
+          ]
+        },
+        {
+          "maMon": "GT1-BT",
+          "ten": "Bài tập Giải tích 1",
+          "danhSachAnBan": ["2018", "2021"],
+          "trangThai": "DangTim",
+          "anBanCanTim": "2021",
+          "tinKhop": []
+        },
+        {
+          "maMon": "GT1-MT",
+          "ten": "Máy tính cầm tay",
+          "danhSachAnBan": [],
+          "trangThai": "DaCo",
+          "anBanCanTim": null,
+          "tinKhop": []
+        }
+      ]
+    }
+  ],
+  "thongBao": []
+}
