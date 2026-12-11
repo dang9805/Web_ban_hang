@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checklist Học Kỳ - EduMarket</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .checklist-page-wrap {
+      padding-top: 8px;
+      padding-bottom: 32px;
+    }
+
+    .checklist-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--bg-white);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .checklist-hero-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .checklist-save-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .checklist-save-pill.is-saving {
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+    }
+
+    .checklist-save-pill.is-saved {
+      background: var(--color-success-light);
+      color: #047857;
+    }
+
+    .checklist-save-pill.is-error {
+      background: var(--color-danger-light);
+      color: #b91c1c;
+    }
+
+    .checklist-mock-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #eff6ff;
+      border: 1px dashed var(--color-primary);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      color: var(--color-primary-dark);
+    }
+
+    .checklist-mock-info,
+    .checklist-mock-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .checklist-error-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--color-danger-light);
+      border: 1px solid #fecaca;
+      border-left: 4px solid var(--color-danger);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      color: #991b1b;
+    }
+
+    .checklist-error-content {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .checklist-error-content i {
+      font-size: 1.2rem;
+      margin-top: 2px;
+    }
+
+    .checklist-error-msg {
+      font-size: 0.9rem;
+      color: #b91c1c;
+    }
+
+    .checklist-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .checklist-card.is-highlighted {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+    }
+
+    .checklist-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .checklist-section-title,
+    .checklist-course-heading {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .checklist-subtitle {
+      font-size: 0.88rem;
+      margin-top: 2px;
+    }
+
+    .checklist-course-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .checklist-course-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color var(--transition-fast), background-color var(--transition-fast);
+      background: var(--bg-body);
+    }
+
+    .checklist-course-option:hover {
+      border-color: var(--color-primary);
+    }
+
+    .checklist-course-option.is-selected {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+    }
+
+    .checklist-course-option input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checklist-course-option-title {
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .checklist-course-option-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .checklist-code-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: var(--radius-xs);
+      background: var(--border-light);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    .checklist-code-chip.is-primary {
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+    }
+
+    .checklist-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .checklist-stat-item {
+      background: var(--bg-white);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .checklist-stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .checklist-stat-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .checklist-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .checklist-mon-row {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      background: #ffffff;
+    }
+
+    .checklist-mon-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .checklist-mon-info {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .checklist-mon-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .checklist-mon-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .checklist-mon-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .checklist-mon-meta code {
+      background: var(--border-light);
+      padding: 1px 6px;
+      border-radius: var(--radius-xs);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+    }
+
+    .checklist-mon-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .checklist-edition-select {
+      width: auto;
+      min-width: 170px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    .btn-success-active {
+      background-color: var(--color-success);
+      color: #ffffff;
+    }
+
+    .checklist-badge-chuaco {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .checklist-badge-daco {
+      background: var(--color-success-light);
+      color: #047857;
+    }
+
+    .checklist-badge-dangtim {
+      background: var(--color-warning-light);
+      color: #b45309;
+    }
+
+    .checklist-badge-conguoiban {
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      border: 1px solid var(--color-primary-soft);
+    }
+
+    .checklist-listings-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--bg-body);
+      border: 1px solid var(--color-primary-soft);
+      border-radius: var(--radius-sm);
+    }
+
+    .checklist-listings-header {
+      font-size: 0.88rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .checklist-listings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checklist-listing-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xs);
+      padding: 10px 14px;
+    }
+
+    .checklist-listing-info {
+      flex: 1 1 240px;
+      min-width: 0;
+    }
+
+    .checklist-listing-title {
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .checklist-listing-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.83rem;
+    }
+
+    .checklist-listing-price {
+      font-weight: 700;
+      color: var(--color-primary);
+      font-size: 0.94rem;
+    }
+
+    .checklist-listing-tag {
+      background: var(--border-light);
+      color: var(--text-secondary);
+      padding: 2px 7px;
+      border-radius: var(--radius-xs);
+      font-weight: 500;
+    }
+
+    .checklist-notif-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checklist-notif-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xs);
+    }
+
+    .checklist-notif-item.is-unread {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    @media (max-width: 768px) {
+      .checklist-hero,
+      .checklist-card {
+        padding: 16px;
+      }
+
+      .checklist-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .checklist-mon-actions {
+        width: 100%;
+      }
+
+      .checklist-edition-select {
+        width: 100%;
+      }
+
+      .checklist-open-listing-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       HEADER TỐI GIẢN TONE XANH (CLEAN BLUE NAV)
+       ========================================================================= -->
+  <header class="header-wrapper">
+    <!-- Topbar tiện ích -->
+    <div class="header-topbar">
+      <div class="container d-flex align-center justify-between">
+        <div class="header-topbar-left d-flex align-center">
+          <a href="kenhnguoiban.html">
+            <i class="fa-solid fa-store"></i> Kênh Người Bán Sinh Viên
+          </a>
+          <span class="header-topbar-divider"></span>
+          <span><i class="fa-solid fa-graduation-cap"></i> Cổng trao đổi học tập & tiện ích phòng trọ</span>
+        </div>
+
+        <div class="header-topbar-right d-flex align-center">
+          <a href="gioithieu_website_thanhvien.html">
+            <i class="fa-regular fa-circle-question"></i> Trợ Giúp
+          </a>
+          <span class="header-topbar-divider"></span>
+          <div id="header-auth-section" class="d-flex align-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Navigation Bar -->
+    <div class="header-main">
+      <div class="container">
+        <!-- Logo -->
+        <a href="trangchu.html" class="header-logo">
+          <i class="fa-solid fa-book-open-reader header-logo-icon"></i>
+          <div class="header-logo-text">
+            <span class="header-logo-title">EduMarket</span>
+            <span class="header-logo-subtitle">Sàn Sinh Viên</span>
+          </div>
+        </a>
+
+        <!-- Khung tìm kiếm trung tâm -->
+        <div class="header-search-wrapper">
+          <form id="header-search-form" class="header-search-box">
+            <input type="text" id="header-search-input" class="header-search-input" placeholder="Tìm kiếm giáo trình, máy tính Casio, balo, đèn học, bình giữ nhiệt...">
+            <button type="submit" class="header-search-btn" title="Tìm kiếm">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+          </form>
+          <div class="header-search-tags">
+            <span class="text-muted">Gợi ý:</span>
+            <a href="danhsachsanpham.html?search=Casio">Casio fx-580</a>
+            <a href="danhsachsanpham.html?search=Giáo trình">Giáo trình Web</a>
+            <a href="danhsachsanpham.html?search=Balo">Balo laptop</a>
+            <a href="danhsachsanpham.html?search=Đèn">Đèn bàn chống cận</a>
+            <a href="danhsachsanpham.html?search=Bình">Bình giữ nhiệt</a>
+          </div>
+        </div>
+
+        <!-- Giỏ hàng & Mini-cart -->
+        <div class="header-cart-wrapper">
+          <a href="giohang.html" class="header-cart-link" title="Xem giỏ hàng">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span id="header-cart-badge" class="header-cart-badge">0</span>
+          </a>
+
+          <!-- Popover mini giỏ hàng -->
+          <div class="header-mini-cart">
+            <div class="mini-cart-header">Món đồ vừa thêm vào giỏ</div>
+            <div id="mini-cart-items" class="mini-cart-list"></div>
+            <div id="mini-cart-footer" class="mini-cart-footer">
+              <span id="mini-cart-count-text" class="text-muted" style="font-size: 0.85rem;">0 món</span>
+              <a href="giohang.html" class="btn btn-sm btn-primary">Xem Giỏ Hàng</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       NỘI DUNG CHÍNH (CHECKLIST HỌC KỲ)
+       ========================================================================= -->
+  <main>
+    <div class="container checklist-page-wrap">
+      <nav class="breadcrumb-wrap">
+        <ul class="breadcrumb-list">
+          <li class="breadcrumb-item"><a href="trangchu.html"><i class="fa-solid fa-house"></i> Trang chủ</a></li>
+          <li class="breadcrumb-separator"><i class="fa-solid fa-angle-right"></i></li>
+          <li class="breadcrumb-item active">Checklist học kỳ</li>
+        </ul>
+      </nav>
+
+      <div class="checklist-hero">
+        <div>
+          <h1 class="checklist-hero-title">
+            <i class="fa-solid fa-list-check text-primary"></i>
+            Checklist Học Kỳ
+          </h1>
+          <p class="text-muted" style="font-size: 0.92rem;">
+            Chọn học phần đang theo học, đánh dấu giáo trình đã có hoặc theo dõi món đang tìm theo ấn bản.
+          </p>
+        </div>
+        <span id="checklist-save-status" class="checklist-save-pill d-none"></span>
+      </div>
+
+      <div id="checklist-mock-banner" class="checklist-mock-banner d-none"></div>
+      <div id="checklist-error-banner" class="checklist-error-banner d-none"></div>
+      <div id="checklist-app-container"></div>
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       FOOTER
+       ========================================================================= -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-grid">
+          <div>
+            <h4 class="footer-heading">Về EduMarket</h4>
+            <p style="font-size: 0.9rem; line-height: 1.6; color: var(--text-muted); margin-bottom: 14px;">
+              Sàn thương mại điện tử Đồ dùng học tập & Đời sống sinh viên. Nền tảng kết nối trao đổi giáo trình, dụng cụ học tập và thiết bị phòng trọ giữa các bạn sinh viên.
+            </p>
+            <div class="d-flex align-center gap-3">
+              <a href="https://github.com" target="_blank" class="text-primary"><i class="fa-brands fa-github" style="font-size: 1.3rem;"></i></a>
+              <a href="https://facebook.com" target="_blank" class="text-primary"><i class="fa-brands fa-facebook" style="font-size: 1.3rem;"></i></a>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="footer-heading">Hỗ Trợ Sinh Viên</h4>
+            <ul class="footer-links">
+              <li><a href="gioithieu_website_thanhvien.html">Trung Tâm Trợ Giúp</a></li>
+              <li><a href="kenhnguoiban.html">Hướng Dẫn Mở Gian Hàng</a></li>
+              <li><a href="donmua.html">Theo Dõi Đơn Hàng</a></li>
+              <li><a href="yeuthich.html">Sản Phẩm Yêu Thích</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="footer-heading">Liên Kết</h4>
+            <ul class="footer-links">
+              <li><a href="danhsachsanpham.html">Tất Cả Sản Phẩm</a></li>
+              <li><a href="giohang.html">Giỏ Hàng Của Tôi</a></li>
+              <li><a href="gioithieu_website_thanhvien.html">Giới Thiệu Đồ Án Nhóm</a></li>
+              <li><a href="sitemap.html">Sơ Đồ Trang Web</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="footer-heading">Phương Thức Thanh Toán</h4>
+            <div class="footer-badges">
+              <span class="footer-badge-icon"><i class="fa-solid fa-money-bill-wave text-success"></i> Tiền Mặt (COD)</span>
+              <span class="footer-badge-icon"><i class="fa-solid fa-qrcode text-primary"></i> VietQR Chuyển Khoản</span>
+              <span class="footer-badge-icon"><i class="fa-solid fa-wallet text-warning"></i> Ví Trả Sau SPayLater</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="container">
+        <div class="footer-nav">
+          <a href="trangchu.html">Trang Chủ</a>
+          <a href="danhsachsanpham.html">Sản Phẩm</a>
+          <a href="kenhnguoiban.html">Kênh Người Bán</a>
+          <a href="gioithieu_website_thanhvien.html">Nhóm Sinh Viên</a>
+          <a href="sitemap.html">Sơ Đồ Web</a>
+        </div>
+        <p>© 2026 EduMarket - Đồ án môn học: Hệ thống & Công nghệ Web.</p>
+        <p style="margin-top: 4px; font-size: 0.8rem;">Giao diện tối giản, tone xanh hiện đại, lưu trữ LocalStorage Web API.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/core/model/seed-data.js"></script>
+  <script src="js/core/model/course-data.js"></script>
+  <script src="js/core/model/api-config.js"></script>
+  <script src="js/core/model/api-client.js"></script>
+  <script src="js/core/model/storage.js"></script>
+  <script src="js/modules/catalog/model/product-service.js"></script>
+  <script src="js/modules/catalog/model/category-service.js"></script>
+  <script src="js/modules/cart/model/cart-service.js"></script>
+  <script src="js/modules/orders/model/order-service.js"></script>
+  <script src="js/modules/product-detail/model/review-service.js"></script>
+  <script src="js/modules/wishlist/model/wishlist-service.js"></script>
+  <script src="js/modules/auth/model/user-service.js"></script>
+  <script src="js/modules/checklist/model/checklist-service.js"></script>
+  <script src="js/core/model/format-helper.js"></script>
+  <script src="js/core/view/toast-view.js"></script>
+  <script src="js/modules/shared/view/product-card-view.js"></script>
+  <script src="js/modules/shared/view/header-view.js"></script>
+  <script src="js/modules/shared/controller/header-controller.js"></script>
+  <script src="js/modules/checklist/view/checklist-view.js"></script>
+  <script src="js/modules/checklist/controller/checklist-controller.js"></script>
+</body>
+</html>

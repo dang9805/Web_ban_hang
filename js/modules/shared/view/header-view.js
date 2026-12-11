@@ -21,6 +21,8 @@ const HeaderView = {
           </div>
           <div class="header-user-dropdown">
             <a href="donmua.html" class="header-dropdown-item"><i class="fa-solid fa-clipboard-list"></i><span>Đơn Mua Của Tôi</span></a>
+            <!-- Người 2 — thêm lối vào Checklist học kỳ -->
+            <a href="checklisthocky.html" class="header-dropdown-item"><i class="fa-solid fa-list-check"></i><span>Checklist học kỳ</span></a>
             <a href="yeuthich.html" class="header-dropdown-item"><i class="fa-solid fa-heart"></i><span>Món Đồ Đã Lưu</span></a>
             <a href="kenhnguoiban.html" class="header-dropdown-item"><i class="fa-solid fa-store"></i><span>Kênh Người Bán</span></a>
           </div>
